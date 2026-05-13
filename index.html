@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Molding Scan Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#07101f;--bg2:#0d1a2d;--bg3:#132035;--bg4:#1a2a40;
+  --border:#1e3050;--border2:#243855;
+  --accent:#00cfff;--accent-dim:rgba(0,207,255,.12);
+  --green:#00e87a;--green-dim:rgba(0,232,122,.1);
+  --warn:#ffcc00;--warn-dim:rgba(255,204,0,.1);
+  --orange:#ff8c42;--orange-dim:rgba(255,140,66,.1);
+  --red:#ff3d5a;--red-dim:rgba(255,61,90,.1);
+  --purple:#b06cff;--purple-dim:rgba(176,108,255,.1);
+  --text:#d4e4f7;--text2:#7a9bbf;--text3:#3a5570;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'IBM Plex Sans',sans-serif;
+  --radius:14px;--radius-sm:8px;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow-x:hidden}
+
+/* ══ HEADER ══ */
+.hdr{
+  position:sticky;top:0;z-index:200;
+  background:rgba(7,16,31,.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:10px 16px;display:flex;align-items:center;gap:10px;
+}
+.hdr-logo{
+  font-family:var(--mono);font-size:13px;font-weight:700;
+  color:var(--accent);letter-spacing:2px;
+  display:flex;align-items:center;gap:6px;
+}
+.hdr-logo::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);flex-shrink:0}
+.hdr-spacer{flex:1}
+.conn-pill{
+  display:flex;align-items:center;gap:5px;
+  background:var(--bg3);border:1px solid var(--border);border-radius:20px;
+  padding:4px 10px;font-size:10px;color:var(--text2);font-family:var(--mono);
+}
+.conn-dot{width:5px;height:5px;border-radius:50%;background:var(--red);flex-shrink:0;transition:all .3s}
+.conn-dot.ok{background:var(--green);box-shadow:0 0 6px var(--green)}
+.worker-pill{
+  display:flex;align-items:center;gap:5px;
+  background:var(--accent-dim);border:1px solid rgba(0,207,255,.2);border-radius:20px;
+  padding:4px 10px;font-size:10px;color:var(--accent);font-family:var(--mono);cursor:pointer;
+}
+
+/* ══ NAV TABS ══ */
+.nav{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);padding:0 4px}
+.nav-btn{
+  flex:1;padding:11px 4px;border:none;background:none;
+  color:var(--text3);font-size:11px;font-weight:700;font-family:var(--sans);
+  cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+}
+.nav-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.nav-btn .nb-icon{font-size:16px}
+
+/* ══ PANELS ══ */
+.panel{display:none;padding:12px;min-height:calc(100vh - 110px)}
+.panel.active{display:block}
+
+/* ══ CARDS ══ */
+.card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px;margin-bottom:12px;
+}
+.card-head{
+  font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--text3);margin-bottom:12px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.card-head .ch-r{font-size:11px;color:var(--text2);cursor:pointer;letter-spacing:0}
+
+/* ══ INPUTS ══ */
+.field-lbl{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px}
+.inp{
+  width:100%;padding:12px 14px;background:var(--bg3);
+  border:1.5px solid var(--border2);border-radius:var(--radius-sm);
+  color:var(--text);font-size:15px;outline:none;font-family:var(--mono);
+  transition:border-color .15s;-webkit-appearance:none;
+}
+.inp:focus{border-color:var(--accent)}
+.inp.big{font-size:24px;font-weight:700;text-align:center;padding:14px}
+.inp.big:focus{border-color:var(--green);color:var(--green)}
+.inp-wrap{position:relative;margin-bottom:10px}
+.inp-clear{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;
+  display:none;padding:4px;line-height:1;
+}
+.scan-inp{
+  padding:13px 40px 13px 14px;font-size:14px;letter-spacing:.5px;
+  border-color:rgba(0,207,255,.2);
+}
+.scan-inp:focus{border-color:var(--accent);background:rgba(0,207,255,.04)}
+
+/* ══ BUTTON ══ */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:12px 20px;border:none;border-radius:var(--radius-sm);
+  font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;font-family:var(--sans);
+}
+.btn:active{transform:scale(.97)}
+.btn-full{width:100%}
+.btn-green{background:var(--green);color:#041810}
+.btn-green:hover{filter:brightness(1.1)}
+.btn-blue{background:var(--accent);color:#021018}
+.btn-ghost{background:var(--bg3);border:1.5px solid var(--border2);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:6px 12px;font-size:11px;border-radius:6px}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+
+/* ══ PARSED RESULT CARD ══ */
+.result-card{
+  display:none;
+  border:1.5px solid var(--accent);background:rgba(0,207,255,.04);
+  border-radius:var(--radius);padding:14px;margin-bottom:12px;
+}
+.result-card.show{display:block;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+/* TYPE BADGE */
+.type-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.8px;
+  padding:3px 10px;border-radius:20px;margin-bottom:12px;
+}
+.type-single{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(0,207,255,.25)}
+.type-group{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(176,108,255,.25)}
+
+/* META GRID */
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.meta-grid.wide{grid-template-columns:1fr}
+.mf{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+.mf-l{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.mf-v{font-size:14px;font-weight:700;font-family:var(--mono);color:var(--text)}
+.mf-v.c-acc{color:var(--accent)}
+.mf-v.c-pur{color:var(--purple)}
+.mf-v.c-grn{color:var(--green)}
+.mf-v.c-warn{color:var(--warn)}
+
+/* ══ RPRO LIST (group type) ══ */
+.rpro-list{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.rpro-chip{
+  font-family:var(--mono);font-size:10px;padding:3px 9px;
+  background:var(--purple-dim);border:1px solid rgba(176,108,255,.25);
+  color:var(--purple);border-radius:6px;
+}
+
+/* ══ SIZE TABLE ══ */
+.sz-head{
+  font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.8px;
+  color:var(--text3);margin-bottom:8px;display:flex;align-items:center;
+  justify-content:space-between;
+}
+.sz-group-title{
+  font-family:var(--mono);font-size:10px;font-weight:700;
+  color:var(--text3);letter-spacing:1px;margin:10px 0 6px;
+  display:flex;align-items:center;gap:6px;
+}
+.sz-group-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.reduce-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  background:var(--orange-dim);border:1px solid rgba(255,140,66,.3);
+  color:var(--orange);font-size:9px;font-weight:700;font-family:var(--mono);
+  padding:1px 7px;border-radius:10px;letter-spacing:.5px;
+}
+
+/* size row */
+.sz-row{
+  display:grid;grid-template-columns:80px 1fr 90px;gap:8px;align-items:center;
+  padding:8px 10px;background:var(--bg3);border:1px solid var(--border);
+  border-radius:8px;margin-bottom:6px;
+}
+.sz-row.sz-done-row{border-color:rgba(0,232,122,.25);background:rgba(0,232,122,.04)}
+.sz-info{display:flex;flex-direction:column;gap:1px}
+.sz-num{font-family:var(--mono);font-size:15px;font-weight:800;color:var(--text)}
+.sz-order{font-size:10px;color:var(--text2)}
+.sz-bar-wrap{display:flex;flex-direction:column;gap:4px}
+.sz-bar{height:5px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.sz-bar-fill{height:100%;border-radius:3px;transition:width .3s}
+.sz-done-num{font-family:var(--mono);font-size:20px;font-weight:900;text-align:center}
+.sz-inp-wrap{display:flex;gap:4px;align-items:center}
+.sz-adj{
+  width:32px;height:32px;border-radius:6px;background:var(--bg4);
+  border:1px solid var(--border2);color:var(--text);font-size:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  font-weight:700;
+}
+.sz-inp{
+  flex:1;padding:5px 4px;background:var(--bg4);border:1.5px solid var(--border2);
+  border-radius:6px;color:var(--green);font-size:16px;font-weight:900;
+  font-family:var(--mono);text-align:center;outline:none;
+}
+.sz-inp:focus{border-color:var(--green)}
+
+/* ══ PROGRESS SUMMARY ══ */
+.prog-total{
+  background:var(--bg3);border:1px solid var(--border2);border-radius:10px;
+  padding:12px;margin-bottom:12px;
+}
+.prog-nums{display:flex;justify-content:space-between;margin-bottom:6px}
+.prog-pct{font-family:var(--mono);font-size:28px;font-weight:900}
+.prog-detail{font-size:11px;color:var(--text2);text-align:right;align-self:flex-end}
+.prog-bar{height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden;margin-bottom:8px}
+.prog-fill{height:100%;border-radius:4px;transition:width .4s}
+.thr-row{display:flex;gap:5px;flex-wrap:wrap}
+.thr{
+  font-size:10px;font-weight:700;padding:2px 9px;border-radius:10px;
+  border:1.5px solid var(--border);color:var(--text3);background:rgba(255,255,255,.03);
+  font-family:var(--mono);transition:all .2s;
+}
+.thr.hit.t60{color:var(--warn);border-color:var(--warn);background:var(--warn-dim)}
+.thr.hit.t70{color:var(--orange);border-color:var(--orange);background:var(--orange-dim)}
+.thr.hit.t80{color:var(--red);border-color:var(--red);background:var(--red-dim)}
+.thr.hit.t90{color:var(--purple);border-color:var(--purple);background:var(--purple-dim)}
+.thr.hit.t100{color:var(--green);border-color:var(--green);background:var(--green-dim)}
+
+/* ══ HISTORY ══ */
+.hist-item{
+  padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);
+}
+.hist-item:last-child{border-bottom:none}
+.hi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.hi-mold{font-family:var(--mono);font-size:13px;font-weight:800;color:var(--accent)}
+.hi-pct{font-family:var(--mono);font-size:14px;font-weight:900}
+.hi-meta{font-size:10px;color:var(--text3)}
+.hi-sizes{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.hi-sz-chip{
+  font-family:var(--mono);font-size:9px;padding:2px 6px;
+  background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--text2);
+}
+.hi-mine{border-left:2px solid var(--accent);padding-left:8px;margin-left:-8px}
+
+/* ══ LOOKUP CARD ══ */
+.lu-result{
+  display:none;margin-top:10px;
+}
+.lu-result.show{display:block}
+.lu-order-chip{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 12px;background:var(--bg3);border:1px solid var(--border);
+  border-radius:8px;margin-bottom:6px;
+}
+.lu-rpro{font-family:var(--mono);font-size:12px;color:var(--accent);font-weight:700}
+.lu-info{font-size:11px;color:var(--text2)}
+
+/* ══ TOAST ══ */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);
+  border-radius:12px;padding:11px 20px;font-size:13px;font-weight:700;
+  z-index:9999;transition:all .3s;opacity:0;white-space:nowrap;pointer-events:none;
+  font-family:var(--sans);
+}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.ok{background:rgba(0,232,122,.95);color:#021810;box-shadow:0 4px 20px rgba(0,232,122,.3)}
+.toast.err{background:rgba(255,61,90,.95);color:#fff;box-shadow:0 4px 20px rgba(255,61,90,.3)}
+.toast.info{background:rgba(0,207,255,.95);color:#021018;box-shadow:0 4px 20px rgba(0,207,255,.3)}
+
+/* ══ LOADING SPINNER ══ */
+.spinner{
+  width:18px;height:18px;border:2px solid rgba(255,255,255,.2);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin .6s linear infinite;display:inline-block;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ══ EMPTY STATE ══ */
+.empty{
+  text-align:center;padding:40px 20px;
+  color:var(--text3);font-size:13px;
+}
+.empty-icon{font-size:36px;opacity:.3;margin-bottom:8px}
+
+/* MODAL */
+.modal-overlay{
+  display:none;position:fixed;inset:0;z-index:300;
+  background:rgba(0,0,0,.7);backdrop-filter:blur(4px);
+  align-items:center;justify-content:center;padding:16px;
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);
+  padding:20px;width:100%;max-width:360px;
+}
+.modal-title{font-size:15px;font-weight:700;margin-bottom:14px;color:var(--accent)}
+.modal-row{display:flex;gap:8px;margin-top:10px}
+
+/* DB STATUS BAR */
+.db-bar{
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:8px 12px;margin-bottom:10px;font-size:11px;color:var(--text2);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.db-stat{display:flex;align-items:center;gap:5px}
+.db-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.db-dot.ok{background:var(--green)}
+
+/* Number step buttons */
+.qty-row{display:flex;gap:8px;align-items:center}
+.qty-adj{
+  width:44px;height:44px;flex-shrink:0;border-radius:8px;
+  background:var(--bg4);border:1.5px solid var(--border2);
+  color:var(--text);font-size:22px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-weight:700;
+}
+
+.sz-presets{display:flex;gap:3px;margin-top:4px}
+.sz-preset{font-size:9px;font-weight:800;font-family:var(--mono);padding:1px 7px;border-radius:4px;border:1px solid var(--border2);background:var(--bg4);color:var(--text3);cursor:pointer;}
+.sz-preset:active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)}
+/* hide html5-qrcode default chrome */
+#qr-reader__header_message,#qr-reader__status_span,#qr-reader__filescan_input,
+#qr-reader__dashboard_section_swaplink,#qr-reader__dashboard{display:none!important}
+#qr-reader{border:none!important;background:transparent!important;}
+#qr-reader video{border-radius:8px;width:100%!important;display:block;}
+#qr-reader__scan_region{background:transparent!important;border:none!important;}
+@media(prefers-color-scheme:light){
+  :root{--bg:#f0f5fa;--bg2:#fff;--bg3:#eaf0f8;--bg4:#dde8f2;--border:#c8d8ea;--border2:#b0c8e0;--text:#1a2a3a;--text2:#4a6a85;--text3:#8aabbf}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-logo">MOLDING SCAN</div>
+  <div class="hdr-spacer"></div>
+  <div class="conn-pill" id="conn-pill">
+    <span class="conn-dot" id="conn-dot"></span>
+    <span id="conn-lbl">—</span>
+  </div>
+  <div class="worker-pill" id="worker-pill" onclick="openWorkerModal()">
+    🪪 <span id="worker-lbl">Chưa đặt mã</span>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <button class="nav-btn active" onclick="setTab('scan',this)">
+    <span class="nb-icon">📷</span>Scan
+  </button>
+  <button class="nav-btn" onclick="setTab('lookup',this)">
+    <span class="nb-icon">🔍</span>Tra cứu
+  </button>
+  <button class="nav-btn" onclick="setTab('hist',this);loadHistory()">
+    <span class="nb-icon">📋</span>Lịch sử
+  </button>
+  <button class="nav-btn" onclick="setTab('setup',this)">
+    <span class="nb-icon">⚙️</span>Cài đặt
+  </button>
+</div>
+
+<!-- ═══════════ PANEL: SCAN ═══════════ -->
+<div class="panel active" id="panel-scan">
+
+  <!-- DB status bar -->
+  <div class="db-bar" id="db-bar">
+    <div class="db-stat">
+      <span class="db-dot" id="db-dot-sched"></span>
+      <span id="db-lbl-sched">Tracking: —</span>
+    </div>
+    <div class="db-stat">
+      <span class="db-dot" id="db-dot-logic"></span>
+      <span id="db-lbl-logic">Logic: —</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="loadDB()" style="padding:3px 10px">🔄</button>
+  </div>
+
+  <!-- Scan card -->
+  <div class="card">
+    <div class="card-head">📷 Quét QR hoặc nhập thủ công</div>
+
+    <!-- Camera button -->
+    <button class="btn btn-full" id="cam-btn" onclick="toggleCamera()" style="background:linear-gradient(135deg,rgba(0,207,255,.15),rgba(0,207,255,.05));border:1.5px solid rgba(0,207,255,.35);color:var(--accent);font-size:15px;padding:16px;border-radius:10px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:10px;">
+      <span style="font-size:22px" id="cam-icon">📷</span>
+      <span id="cam-btn-lbl">Mở camera scan QR</span>
+    </button>
+    <div id="cam-https-warn" style="display:none;font-size:11px;color:var(--warn);text-align:center;margin:-4px 0 8px;padding:6px 10px;background:var(--warn-dim);border-radius:6px;border:1px solid rgba(255,204,0,.2)">
+      ⚠️ Camera cần HTTPS — đang chạy local. Dùng ô nhập tay bên dưới.
+    </div>
+
+    <!-- Camera viewfinder -->
+    <div id="cam-wrap" style="display:none;margin-bottom:10px;position:relative">
+      <div id="qr-reader" style="width:100%;border-radius:10px;overflow:hidden;background:#000"></div>
+      <div style="position:absolute;top:10px;left:10px;width:26px;height:26px;border-top:3px solid var(--accent);border-left:3px solid var(--accent);border-radius:3px 0 0 0;pointer-events:none"></div>
+      <div style="position:absolute;top:10px;right:10px;width:26px;height:26px;border-top:3px solid var(--accent);border-right:3px solid var(--accent);border-radius:0 3px 0 0;pointer-events:none"></div>
+      <div style="position:absolute;bottom:10px;left:10px;width:26px;height:26px;border-bottom:3px solid var(--accent);border-left:3px solid var(--accent);border-radius:0 0 0 3px;pointer-events:none"></div>
+      <div style="position:absolute;bottom:10px;right:10px;width:26px;height:26px;border-bottom:3px solid var(--accent);border-right:3px solid var(--accent);border-radius:0 0 3px 0;pointer-events:none"></div>
+      <div style="position:absolute;bottom:0;left:0;right:0;padding:5px;text-align:center;font-size:10px;color:var(--accent);font-family:var(--mono);letter-spacing:1px;background:rgba(7,16,31,.65);border-radius:0 0 10px 10px">ĐƯA QR VÀO KHUNG · TỰ NHẬN DIỆN</div>
+    </div>
+
+    <!-- Divider -->
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <div style="flex:1;height:1px;background:var(--border)"></div>
+      <span style="font-size:10px;color:var(--text3);font-family:var(--mono)">HOẶC NHẬP THỦ CÔNG</span>
+      <div style="flex:1;height:1px;background:var(--border)"></div>
+    </div>
+
+    <div class="inp-wrap">
+      <input class="inp scan-inp" id="scan-inp"
+        placeholder="Dán / nhập QR text..."
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+        oninput="onScanInput(this.value)">
+      <button class="inp-clear" id="scan-clear" onclick="clearScan()">✕</button>
+    </div>
+    <div style="font-size:10px;color:var(--text3);line-height:1.6">
+      <b style="color:var(--text2)">Dạng 1:</b>
+      <code style="font-size:9px;color:var(--accent);background:var(--bg3);padding:1px 5px;border-radius:4px">RPRO-260407-0296|OV-0229|5.5|QR14|100</code><br>
+      <b style="color:var(--text2)">Dạng 2 (chùm):</b>
+      <code style="font-size:9px;color:var(--purple);background:var(--bg3);padding:1px 5px;border-radius:4px">RPRO-xxx|RPRO-xxx|OV-0277|11|QR23</code>
+    </div>
+  </div>
+
+  <!-- Parsed result -->
+  <div class="result-card" id="result-card">
+
+    <div id="type-badge-wrap"></div>
+
+    <!-- Meta info -->
+    <div class="meta-grid" id="meta-grid"></div>
+
+    <!-- RPRO list (group) -->
+    <div id="rpro-list-wrap" style="display:none">
+      <div class="card-head">Đơn hàng trong nhóm</div>
+      <div class="rpro-list" id="rpro-list"></div>
+    </div>
+
+    <!-- Divider -->
+    <div id="reduce-badge-wrap" style="margin-bottom:10px"></div>
+
+    <!-- SIZE TABLE -->
+    <div class="sz-head">
+      <span>NHẬP SỐ LƯỢNG DONE TỪNG SIZE</span>
+      <span id="sz-count" style="color:var(--text2)"></span>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <button class="btn btn-ghost btn-sm" style="flex:1" onclick="setAllDone(100)">✅ Done tất cả</button>
+      <button class="btn btn-ghost btn-sm" style="flex:1" onclick="setAllDone(0)">↩ Reset</button>
+    </div>
+    <div id="sz-rows"></div>
+
+    <!-- Total progress -->
+    <div class="prog-total" id="prog-total" style="display:none">
+      <div class="prog-nums">
+        <div class="prog-pct" id="prog-pct-lbl" style="color:var(--accent)">0%</div>
+        <div class="prog-detail" id="prog-detail"></div>
+      </div>
+      <div class="prog-bar">
+        <div class="prog-fill" id="prog-fill" style="width:0%"></div>
+      </div>
+      <div class="thr-row">
+        <span class="thr t60" id="thr60">60%</span>
+        <span class="thr t70" id="thr70">70%</span>
+        <span class="thr t80" id="thr80">80%</span>
+        <span class="thr t90" id="thr90">90%</span>
+        <span class="thr t100" id="thr100">✅ 100%</span>
+      </div>
+    </div>
+
+    <button class="btn btn-full btn-green" id="submit-btn" onclick="submitScan()" disabled style="margin-top:4px">
+      ✅ Gửi báo cáo
+    </button>
+  </div>
+
+</div><!-- /panel-scan -->
+
+<!-- ═══════════ PANEL: LOOKUP ═══════════ -->
+<div class="panel" id="panel-lookup">
+  <div class="card">
+    <div class="card-head">🔍 Tra cứu đơn hàng</div>
+    <div class="inp-wrap" style="margin-bottom:8px">
+      <input class="inp" id="lu-inp" placeholder="Nhập RPRO hoặc mã khuôn OV-xxxx..."
+        oninput="onLookup(this.value)" autocomplete="off" autocapitalize="off">
+      <button class="inp-clear" id="lu-clear" onclick="document.getElementById('lu-inp').value='';onLookup('');document.getElementById('lu-clear').style.display='none'" style="display:none">✕</button>
+    </div>
+    <div class="lu-result" id="lu-result"></div>
+  </div>
+</div>
+
+<!-- ═══════════ PANEL: HISTORY ═══════════ -->
+<div class="panel" id="panel-hist">
+  <div class="card">
+    <div class="card-head">
+      Lịch sử scan
+      <span class="ch-r" onclick="loadHistory()">🔄 Refresh</span>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px">
+      <input class="inp" id="hist-filter" placeholder="Lọc: mold, mã NV, RPRO..."
+        style="flex:1;font-size:13px;padding:8px 10px"
+        oninput="filterHistory(this.value)">
+      <button class="btn btn-ghost btn-sm" onclick="filterHistory('me')">👤 Tôi</button>
+    </div>
+    <div id="hist-list"><div class="empty"><div class="empty-icon">📋</div>Đang tải...</div></div>
+  </div>
+</div>
+
+<!-- ═══════════ PANEL: SETUP ═══════════ -->
+<div class="panel" id="panel-setup">
+  <div class="card">
+    <div class="card-head">🪪 Mã số nhân viên</div>
+    <div class="field-lbl">Mã số nhân viên</div>
+    <div class="qty-row" style="margin-bottom:0">
+      <input class="inp" id="setup-worker" placeholder="VD: 00123"
+        type="text" inputmode="numeric" maxlength="20"
+        style="flex:1;letter-spacing:3px;font-family:var(--mono);font-size:18px">
+      <button class="btn btn-blue" onclick="saveWorker()">Lưu</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">🔌 Kết nối & Dữ liệu</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.7">
+      <div>Supabase: <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">xshapoewvuqykmaflmdc</span></div>
+      <div id="setup-db-status"></div>
+    </div>
+    <button class="btn btn-ghost btn-full" onclick="loadDB()">🔄 Tải lại dữ liệu tracking</button>
+  </div>
+
+  <div class="card">
+    <div class="card-head">📖 Hướng dẫn</div>
+    <div style="font-size:12px;color:var(--text2);line-height:1.8">
+      <b style="color:var(--accent)">Dạng 1 — Đơn lẻ (1 RPRO):</b><br>
+      <code style="font-size:10px;color:var(--green);display:block;background:var(--bg3);padding:6px 8px;border-radius:6px;margin:4px 0">RPRO-260407-0296|OV-0229|5.5|QR14|100</code>
+      → 1 RPRO · Mold · Size · QR# · Qty/label<br><br>
+      <b style="color:var(--purple)">Dạng 2 — Chùm (nhiều RPRO):</b><br>
+      <code style="font-size:10px;color:var(--purple);display:block;background:var(--bg3);padding:6px 8px;border-radius:6px;margin:4px 0">RPRO-xxx|RPRO-xxx|OV-0277|11|QR23</code>
+      → Nhiều RPRO cùng khuôn · qty/label · QR#<br><br>
+      App tự động:<br>
+      • Lấy size từ tracking list Supabase<br>
+      • Tính hạ size -1.5 cho Women/Woven<br>
+      • Group size theo khuôn OVN<br>
+      • Nhập done từng size → tính % ngưỡng<br>
+      • Gửi lên Supabase → Molding v19 thấy ngay
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">🗑 Công cụ</div>
+    <button class="btn btn-ghost btn-full" onclick="clearHistory()">Xóa lịch sử scan local</button>
+  </div>
+</div>
+
+<!-- WORKER MODAL -->
+<div class="modal-overlay" id="worker-modal">
+  <div class="modal">
+    <div class="modal-title">🪪 Nhập mã số nhân viên</div>
+    <div class="field-lbl">Mã số nhân viên</div>
+    <input class="inp big" id="modal-worker-inp"
+      placeholder="VD: 00123"
+      type="text" inputmode="numeric" maxlength="20"
+      style="margin-bottom:8px;letter-spacing:4px;text-align:center">
+    <div style="font-size:11px;color:var(--text3);text-align:center;margin-bottom:10px">Mã này ghi vào mỗi lần scan</div>
+    <div class="modal-row">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeWorkerModal()">Hủy</button>
+      <button class="btn btn-blue" style="flex:1" onclick="saveWorkerFromModal()">✅ Xác nhận</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  MOLDING SCAN PRO — Full Logic Port từ Molding v19
+// ══════════════════════════════════════════════════════════
+
+const SUPABASE_URL = 'https://xshapoewvuqykmaflmdc.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhzaGFwb2V3dnVxeWttYWZsbWRjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyNzY2MDksImV4cCI6MjA4OTg1MjYwOX0.KPK3jma0gHKrP6FIr3anhNsceKReuQCIn5iyhGDiH7s';
+const WOMEN_SHIFT = 1.5;
+
+// ── State ──────────────────────────────────────────────────
+let _sb = null;
+let _worker = localStorage.getItem('sc_worker') || '';
+let _db = { orders:[], khuon:{}, logic_reduce_composite:{}, logic_reduce_index:{} };
+let _parsed = null;   // current parsed QR result
+let _doneMap = {};    // sizeLabel → qty done (editable by user)
+
+// ── Supabase init ──────────────────────────────────────────
+function initSb() {
+  try {
+    if (window.supabase) {
+      _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:false}});
+      setConn(true);
+      loadDB();
+    }
+  } catch(e) { setConn(false); }
+}
+setTimeout(initSb, 200);
+
+function setConn(ok) {
+  document.getElementById('conn-dot').className = 'conn-dot' + (ok?' ok':'');
+  document.getElementById('conn-lbl').textContent = ok ? 'Online' : 'Offline';
+}
+
+// ── Load data from Supabase shared_datasets ────────────────
+async function loadDB() {
+  if (!_sb) { toast('Chưa kết nối Supabase', 'err'); return; }
+  setDot('sched','loading');
+  setDot('logic','loading');
+  try {
+    const { data, error } = await _sb.from('shared_datasets')
+      .select('name,payload')
+      .in('name', ['schedule','logic']);
+    if (error) throw error;
+
+    for (const row of (data||[])) {
+      if (row.name === 'schedule' && row.payload?.orders) {
+        _db.orders = row.payload.orders;
+        setDot('sched','ok');
+        document.getElementById('db-lbl-sched').textContent = `Tracking: ${_db.orders.length} đơn`;
+      }
+      if (row.name === 'logic' && row.payload) {
+        _db.logic_reduce_composite = row.payload.logic_reduce_composite || {};
+        _db.logic_reduce_index     = row.payload.logic_reduce_index || {};
+        setDot('logic','ok');
+        document.getElementById('db-lbl-logic').textContent = `Logic: OK`;
+      }
+    }
+    document.getElementById('setup-db-status').innerHTML =
+      `<span style="color:var(--green)">✅ ${_db.orders.length} đơn · Logic reduce sẵn sàng</span>`;
+    toast(`Đã tải ${_db.orders.length} đơn`, 'ok');
+  } catch(e) {
+    setDot('sched','err'); setDot('logic','err');
+    toast('Lỗi tải dữ liệu: ' + e.message, 'err');
+  }
+}
+
+function setDot(id, state) {
+  const d = document.getElementById('db-dot-'+id);
+  if (!d) return;
+  if (state==='ok') { d.className='db-dot ok'; }
+  else if (state==='loading') { d.style.background='var(--warn)'; }
+  else { d.style.background='var(--red)'; }
+}
+
+// ══════════════════════════════════════════════════════════
+// QR PARSE — hỗ trợ cả 2 dạng
+// Dạng 1 (đơn): RPRO-260407-0296|OV-0229|5.5|QR14|100
+// Dạng 2 (chùm): RPRO-xxx|RPRO-xxx|...|OV-0277|11|QR23
+// ══════════════════════════════════════════════════════════
+function parseQR(raw) {
+  const s = raw.trim().replace(/\n/g, '|');
+  if (!s) return null;
+
+  const parts = s.split('|').map(p => p.trim()).filter(Boolean);
+  if (parts.length < 3) return null;
+
+  // Tách RPRO codes (bắt đầu bằng RPRO-)
+  const rproList = [];
+  let moldIdx = -1;
+  for (let i = 0; i < parts.length; i++) {
+    if (/^RPRO-/i.test(parts[i])) {
+      rproList.push(parts[i].toUpperCase());
+    } else if (/^O[VES]-\d{4}/i.test(parts[i]) || /^[A-Z]{2}-\d{3,6}/i.test(parts[i])) {
+      moldIdx = i;
+      break;
+    }
+  }
+  if (moldIdx < 0 || rproList.length === 0) return null;
+
+  const mold = parts[moldIdx].toUpperCase();
+  const remaining = parts.slice(moldIdx + 1);
+
+  // Dạng 1: sau mold còn size | QRxx | qty  (khi chỉ 1 RPRO)
+  // Dạng 2: sau mold còn qty_per_label | QRxx (khi nhiều RPRO hoặc size không rõ)
+
+  let size = null, qrNum = '?', qtyLabel = 0;
+  const type = rproList.length > 1 ? 'group' : 'single';
+
+  if (type === 'single') {
+    // RPRO-xxx|OV-0229|5.5|QR14|100
+    // remaining = ['5.5','QR14','100']
+    for (const p of remaining) {
+      if (/^QR\d+$/i.test(p)) { qrNum = p.replace(/^QR/i,''); continue; }
+      if (!isNaN(parseFloat(p)) && parseFloat(p) < 20 && size === null) { size = p; continue; }
+      if (!isNaN(parseInt(p)) && parseInt(p) >= 1) { qtyLabel = parseInt(p); }
+    }
+  } else {
+    // RPRO-xxx|RPRO-xxx|OV-0277|11|QR23
+    // remaining = ['11','QR23']
+    for (const p of remaining) {
+      if (/^QR\d+$/i.test(p)) { qrNum = p.replace(/^QR/i,''); continue; }
+      if (!isNaN(parseInt(p)) && parseInt(p) >= 1) { qtyLabel = parseInt(p); }
+    }
+    size = null; // group type không có size cụ thể trên QR
+  }
+
+  return { type, rproList, mold, size, qrNum, qtyLabel };
+}
+
+// ══════════════════════════════════════════════════════════
+// FIND ORDERS — tìm đơn theo RPRO hoặc Mold
+// ══════════════════════════════════════════════════════════
+function findOrderByRpro(rpro) {
+  return _db.orders.find(o => (o.rpro||'').toUpperCase() === rpro.toUpperCase());
+}
+function findOrdersByMold(mold) {
+  const mc = extractMoldCode(mold);
+  return _db.orders.filter(o => moldCodesMatch(o.mold_type || '', mold));
+}
+
+// ══════════════════════════════════════════════════════════
+// MOLD HELPERS (ported from v19)
+// ══════════════════════════════════════════════════════════
+function extractMoldCode(str) {
+  if (!str) return '';
+  const m = String(str).trim().match(/^([A-Za-z]{2,3}-\d{2,6})/);
+  return m ? m[1].toUpperCase() : String(str).trim().toUpperCase();
+}
+function extractMoldNumber(str) {
+  const code = extractMoldCode(str);
+  const m = code.match(/-(\d+)$/);
+  return m ? String(parseInt(m[1],10)) : '';
+}
+function moldCodesMatch(a, b) {
+  if (!a || !b) return false;
+  const ca = extractMoldCode(a), cb = extractMoldCode(b);
+  if (ca === cb) return true;
+  const norm = s => s.replace(/([A-Z]+-?)0+(\d)/g,'$1$2');
+  if (norm(ca) === norm(cb)) return true;
+  const na = extractMoldNumber(a), nb = extractMoldNumber(b);
+  return !!(na && nb && na === nb);
+}
+
+// ══════════════════════════════════════════════════════════
+// SIZE REDUCE LOGIC (ported from v19)
+// ══════════════════════════════════════════════════════════
+function isWomenGender(g) {
+  if (!g) return false;
+  const s = String(g).trim().toUpperCase();
+  return /WOMEN|WOMAN|WOWEN|LADY|LADIES|FEMALE|GIRL/.test(s) || s==='W' || s==='F' || s==='WMN';
+}
+function getReduceNote(customer, moldType, gender) {
+  if (!moldType) return null;
+  const ck = (String(customer||'')+'|'+String(moldType||'')+'|'+String(gender||'')).toUpperCase();
+  const note = _db.logic_reduce_composite[ck];
+  if (note) return note==='HA'?'HẠ':note;
+  if (_db.logic_reduce_index) {
+    const arr = _db.logic_reduce_index[String(moldType).toUpperCase()] || [];
+    const gUp = String(gender||'').toUpperCase();
+    const m = arr.find(r => r.gender.toUpperCase()===gUp);
+    if (m) return m.note==='HA'?'HẠ':m.note;
+  }
+  return null;
+}
+function shouldReduceSize(customer, moldType, gender) {
+  const note = getReduceNote(customer, moldType, gender);
+  if (note==='HẠ') return true;
+  if (note==='DEFAULT') return false;
+  return isWomenGender(gender);
+}
+function applyReduceShift(sizes) {
+  const out = {};
+  for (const [k,v] of Object.entries(sizes)) {
+    const n = parseFloat(k);
+    if (isNaN(n)) { out[k]=(out[k]||0)+v; continue; }
+    const shifted = Math.max(0, n - WOMEN_SHIFT);
+    const nk = (shifted % 1 === 0) ? String(shifted) : String(shifted);
+    out[nk] = (out[nk]||0)+v;
+  }
+  return out;
+}
+
+// ══════════════════════════════════════════════════════════
+// SIZE GROUP LOGIC (ported from v19)
+// ══════════════════════════════════════════════════════════
+function sizeMatchesGroup(sNum, groupLabel) {
+  const clean = String(groupLabel).replace(/#/g,'').trim();
+  if (clean.includes('-')) {
+    const p = clean.split('-');
+    const lo=parseFloat(p[0]),hi=parseFloat(p[1]),s=parseFloat(sNum);
+    return !isNaN(lo)&&!isNaN(hi)&&s>=lo&&s<=hi;
+  }
+  return Math.abs(parseFloat(clean)-parseFloat(sNum))<0.01;
+}
+function isGroupedMold(inv) {
+  if (!inv) return false;
+  return Object.keys(inv).some(k => {
+    const c=k.replace(/#/g,'').trim(),p=c.split('-');
+    return p.length===2&&!isNaN(parseFloat(p[0]))&&!isNaN(parseFloat(p[1]));
+  });
+}
+function mapSizeToGroup(sNum, inv) {
+  for (const gl of Object.keys(inv)) if (sizeMatchesGroup(sNum,gl)) return gl;
+  const s1=sNum+0.5;
+  for (const gl of Object.keys(inv)) if (sizeMatchesGroup(s1,gl)) return gl;
+  const s2=sNum-0.5;
+  for (const gl of Object.keys(inv)) if (sizeMatchesGroup(s2,gl)) return gl;
+  return null;
+}
+
+// ══════════════════════════════════════════════════════════
+// BUILD DISPLAY SIZES for an order
+// Returns: { groups: [{label, sizes:[{sz,qty}], isGrouped}], reduced, reduceType }
+// ══════════════════════════════════════════════════════════
+function buildDisplaySizes(order) {
+  const reduced = !!(order.should_reduce);
+  const reduceType = order.reduce_type || null;
+  // sizes đã apply reduce trong DB.orders (same as v19)
+  const sizes = order.sizes || {};
+  // Sort sizes numerically
+  const sizeKeys = Object.keys(sizes).sort((a,b)=>parseFloat(a)-parseFloat(b));
+
+  // Build groups (khuôn OVN info not available in scan app; show as ungrouped)
+  // For grouped display: group by proximity (gap <= 1.0)
+  const groups = [];
+  let cur = null;
+  for (const sk of sizeKeys) {
+    const qty = sizes[sk];
+    if (qty <= 0) continue;
+    const sn = parseFloat(sk);
+    if (!cur || sn - parseFloat(cur.sizes[cur.sizes.length-1].sz) > 1.5) {
+      cur = { label: null, sizes: [], isGrouped: false };
+      groups.push(cur);
+    }
+    cur.sizes.push({ sz: sk, qty });
+  }
+  // Label groups
+  for (const g of groups) {
+    if (g.sizes.length > 1) {
+      const lo = g.sizes[0].sz, hi = g.sizes[g.sizes.length-1].sz;
+      g.label = lo + ' – ' + hi;
+      g.isGrouped = true;
+    } else {
+      g.label = g.sizes[0].sz;
+    }
+  }
+  return { groups, reduced, reduceType };
+}
+
+// ══════════════════════════════════════════════════════════
+// BUILD DISPLAY for group-type QR (multiple RPROs)
+// Merge all orders' sizes
+// ══════════════════════════════════════════════════════════
+function buildGroupDisplay(rproList, mold) {
+  const orders = rproList.map(r => findOrderByRpro(r)).filter(Boolean);
+  if (!orders.length) return null;
+
+  // Merge sizes across all orders
+  const mergedSizes = {};
+  let anyReduced = false;
+  const rproData = []; // {rpro, customer, finishDate, qty_order, reduced}
+  for (const o of orders) {
+    const r = !!(o.should_reduce);
+    if (r) anyReduced = true;
+    for (const [sz, qty] of Object.entries(o.sizes||{})) {
+      mergedSizes[sz] = (mergedSizes[sz]||0) + qty;
+    }
+    rproData.push({
+      rpro: o.rpro, customer: o.customer||'', finishDate: o.finish_date_ppc||'',
+      qty_order: o.qty_order||0, reduced: r,
+    });
+  }
+
+  const sizeKeys = Object.keys(mergedSizes).sort((a,b)=>parseFloat(a)-parseFloat(b));
+  const groups = [];
+  let cur = null;
+  for (const sk of sizeKeys) {
+    const qty = mergedSizes[sk];
+    if (qty <= 0) continue;
+    const sn = parseFloat(sk);
+    if (!cur || sn - parseFloat(cur.sizes[cur.sizes.length-1].sz) > 1.5) {
+      cur = { label:null, sizes:[], isGrouped:false };
+      groups.push(cur);
+    }
+    cur.sizes.push({sz:sk,qty});
+  }
+  for (const g of groups) {
+    if (g.sizes.length>1) { g.label=g.sizes[0].sz+' – '+g.sizes[g.sizes.length-1].sz; g.isGrouped=true; }
+    else { g.label=g.sizes[0].sz; }
+  }
+  return { groups, anyReduced, rproData, mergedSizes, mold };
+}
+
+// ══════════════════════════════════════════════════════════
+// ON SCAN INPUT
+// ══════════════════════════════════════════════════════════
+function onScanInput(val) {
+  document.getElementById('scan-clear').style.display = val ? '' : 'none';
+  const p = parseQR(val);
+  if (!p) { hideParsed(); _parsed=null; return; }
+
+  _parsed = p;
+  _doneMap = {};
+  renderParsed(p);
+}
+
+function clearScan() {
+  document.getElementById('scan-inp').value = '';
+  document.getElementById('scan-clear').style.display = 'none';
+  hideParsed();
+  _parsed = null;
+  document.getElementById('scan-inp').focus();
+}
+
+function hideParsed() {
+  document.getElementById('result-card').classList.remove('show');
+  document.getElementById('submit-btn').disabled = true;
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER PARSED RESULT
+// ══════════════════════════════════════════════════════════
+function renderParsed(p) {
+  const rc = document.getElementById('result-card');
+
+  if (p.type === 'single') {
+    renderSingle(p);
+  } else {
+    renderGroup(p);
+  }
+
+  rc.classList.add('show');
+  rc.scrollIntoView({behavior:'smooth',block:'start'});
+  document.getElementById('submit-btn').disabled = false;
+}
+
+// ── Single type ────────────────────────────────────────────
+function renderSingle(p) {
+  // Find order
+  const order = findOrderByRpro(p.rproList[0]);
+
+  document.getElementById('type-badge-wrap').innerHTML =
+    `<span class="type-badge type-single">◼ ĐƠN LẺ</span>`;
+
+  // Meta
+  let metaHTML = '';
+  if (order) {
+    metaHTML = `
+      <div class="mf"><div class="mf-l">RPRO</div><div class="mf-v c-acc">${order.rpro}</div></div>
+      <div class="mf"><div class="mf-l">Mold</div><div class="mf-v">${order.mold_type||p.mold}</div></div>
+      <div class="mf"><div class="mf-l">Customer</div><div class="mf-v" style="font-size:11px">${order.customer||'—'}</div></div>
+      <div class="mf"><div class="mf-l">Finish Date</div><div class="mf-v c-warn" style="font-size:12px">${order.finish_date_ppc||order.molding_ppc||'—'}</div></div>
+      <div class="mf"><div class="mf-l">QR#</div><div class="mf-v">QR${p.qrNum}</div></div>
+      <div class="mf"><div class="mf-l">Qty/label</div><div class="mf-v c-grn">${p.qtyLabel||'—'}</div></div>
+    `;
+  } else {
+    metaHTML = `
+      <div class="mf"><div class="mf-l">RPRO</div><div class="mf-v c-acc">${p.rproList[0]}</div></div>
+      <div class="mf"><div class="mf-l">Mold</div><div class="mf-v">${p.mold}</div></div>
+      <div class="mf"><div class="mf-l">Size</div><div class="mf-v">${p.size||'—'}</div></div>
+      <div class="mf"><div class="mf-l">QR#</div><div class="mf-v">QR${p.qrNum}</div></div>
+      <div class="mf"><div class="mf-l">Qty/label</div><div class="mf-v c-grn">${p.qtyLabel||'—'}</div></div>
+      <div class="mf"><div class="mf-l">Trạng thái</div><div class="mf-v" style="color:var(--warn);font-size:11px">⚠ Không tìm thấy đơn</div></div>
+    `;
+  }
+  document.getElementById('meta-grid').innerHTML = metaHTML;
+  document.getElementById('rpro-list-wrap').style.display = 'none';
+
+  // Build sizes
+  if (order) {
+    const { groups, reduced, reduceType } = buildDisplaySizes(order);
+    renderSizeRows(groups, reduced, reduceType, p.qtyLabel);
+  } else if (p.size) {
+    // No order found — show just the scanned size
+    const fakeGroups = [{ label: p.size, sizes: [{sz: p.size, qty: p.qtyLabel||0}], isGrouped:false }];
+    renderSizeRows(fakeGroups, false, null, p.qtyLabel);
+  }
+}
+
+// ── Group type ─────────────────────────────────────────────
+function renderGroup(p) {
+  document.getElementById('type-badge-wrap').innerHTML =
+    `<span class="type-badge type-group">◆ CHÙM ${p.rproList.length} ĐƠN</span>`;
+
+  const gd = buildGroupDisplay(p.rproList, p.mold);
+
+  if (!gd || !gd.rproData.length) {
+    document.getElementById('meta-grid').innerHTML = `
+      <div class="mf wide"><div class="mf-l">Mold</div><div class="mf-v c-pur">${p.mold}</div></div>
+      <div class="mf wide"><div class="mf-l">Trạng thái</div><div class="mf-v" style="color:var(--warn);font-size:11px">⚠ Không tìm thấy ${p.rproList.length} RPRO trong tracking list</div></div>
+      <div class="mf"><div class="mf-l">QR#</div><div class="mf-v">QR${p.qrNum}</div></div>
+      <div class="mf"><div class="mf-l">Qty/label</div><div class="mf-v c-grn">${p.qtyLabel||'—'}</div></div>
+    `;
+    document.getElementById('rpro-list-wrap').style.display = '';
+    document.getElementById('rpro-list').innerHTML = p.rproList.map(r =>
+      `<span class="rpro-chip">${r}</span>`).join('');
+    renderSizeRows([], false, null, p.qtyLabel);
+    return;
+  }
+
+  // Meta from first order or merged
+  const fo = findOrderByRpro(p.rproList[0]);
+  document.getElementById('meta-grid').innerHTML = `
+    <div class="mf"><div class="mf-l">Mold</div><div class="mf-v c-pur">${p.mold}</div></div>
+    <div class="mf"><div class="mf-l">Số đơn</div><div class="mf-v">${p.rproList.length} RPRO</div></div>
+    <div class="mf"><div class="mf-l">QR#</div><div class="mf-v">QR${p.qrNum}</div></div>
+    <div class="mf"><div class="mf-l">Qty/label</div><div class="mf-v c-grn">${p.qtyLabel||'—'}</div></div>
+    ${gd.anyReduced?'<div class="mf wide"><div class="mf-l">Reduce size</div><div class="mf-v" style="color:var(--orange);font-size:11px">⬇ -1.5 áp dụng (Women/HẠ)</div></div>':''}
+  `;
+
+  // RPRO list with details
+  document.getElementById('rpro-list-wrap').style.display = '';
+  document.getElementById('rpro-list').innerHTML = gd.rproData.map(r => `
+    <div class="rpro-chip" title="${r.customer} · ${r.finishDate}">
+      ${r.rpro}${r.reduced?'<span style="color:var(--orange);margin-left:3px">⬇</span>':''}
+    </div>
+  `).join('');
+
+  // Reduce badge
+  renderSizeRows(gd.groups, gd.anyReduced, null, p.qtyLabel);
+}
+
+// ── Render size rows (core) ────────────────────────────────
+function renderSizeRows(groups, reduced, reduceType, qtyLabel) {
+  // Reduce badge
+  const rb = document.getElementById('reduce-badge-wrap');
+  if (reduced) {
+    const typeStr = reduceType==='HA'?'Logic Reduce Size (HẠ)':reduceType==='WOVEN_FALLBACK'?'Women Fallback -1.5':'Hạ size';
+    rb.innerHTML = `<span class="reduce-badge">⬇ ${typeStr}: -1.5 size đã áp dụng</span>`;
+  } else {
+    rb.innerHTML = '';
+  }
+
+  // Count total sizes
+  let totalSizes = 0, totalQtyOrder = 0;
+  for (const g of groups) for (const s of g.sizes) { totalSizes++; totalQtyOrder += s.qty; }
+  document.getElementById('sz-count').textContent = totalSizes ? `${totalSizes} size · ${totalQtyOrder} đôi` : '';
+
+  // Init done map
+  _doneMap = {};
+
+  const container = document.getElementById('sz-rows');
+  if (!groups.length) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">📦</div>Không có size data</div>`;
+    document.getElementById('prog-total').style.display = 'none';
+    return;
+  }
+
+  let html = '';
+  for (const g of groups) {
+    if (groups.length > 1) {
+      html += `<div class="sz-group-title">${g.label}</div>`;
+    }
+    for (const s of g.sizes) {
+      _doneMap[s.sz] = 0;
+      html += buildSzRow(s.sz, s.qty, qtyLabel);
+    }
+  }
+  container.innerHTML = html;
+
+  document.getElementById('prog-total').style.display = '';
+  updateProgress();
+}
+
+function szKey(sz){return String(sz).replace(/\./g,'_');}
+function setPercent(sz,qtyOrder,pct){
+  const val=Math.round(qtyOrder*pct/100);
+  const inp=document.getElementById('szinp-'+szKey(sz));
+  if(inp){inp.value=val;onSzChange(sz,val);}
+}
+function buildSzRow(sz, qtyOrder, qtyLabel) {
+  const k=szKey(sz);
+  return `<div class="sz-row" id="szr-${k}">
+    <div class="sz-info">
+      <div class="sz-num">US ${sz}</div>
+      <div class="sz-order">Order: <b>${qtyOrder}</b></div>
+      <div class="sz-presets">
+        <button class="sz-preset" onclick="setPercent('${sz}',${qtyOrder},50)">½</button>
+        <button class="sz-preset" onclick="setPercent('${sz}',${qtyOrder},100)">✓</button>
+      </div>
+    </div>
+    <div class="sz-bar-wrap">
+      <div class="sz-bar"><div class="sz-bar-fill" id="szfill-${k}" style="width:0%;background:var(--green)"></div></div>
+      <div style="font-size:9px;color:var(--text3)" id="szpct-${k}">0%</div>
+    </div>
+    <div class="sz-inp-wrap">
+      <button class="sz-adj" onclick="adjSize('${sz}',-1)">−</button>
+      <input class="sz-inp" id="szinp-${k}" type="number" min="0" value="0" oninput="onSzChange('${sz}',this.value)">
+      <button class="sz-adj" onclick="adjSize('${sz}',1)">+</button>
+    </div>
+  </div>`;
+}
+
+function adjSize(sz, delta) {
+  const inp = document.getElementById('szinp-'+szKey(sz));
+  if (!inp) return;
+  let v = parseInt(inp.value)||0;
+  v = Math.max(0, v+delta);
+  inp.value = v;
+  onSzChange(sz, v);
+}
+
+function onSzChange(sz, val) {
+  _doneMap[sz] = parseInt(val)||0;
+  const k = szKey(sz);
+  const row = document.getElementById('szr-'+k);
+  let qtyOrder = 0;
+  if (row) { const ot=row.querySelector('.sz-order b'); if(ot) qtyOrder=parseInt(ot.textContent)||0; }
+  const done = _doneMap[sz];
+  const pct = qtyOrder>0 ? Math.min(100,Math.round(done/qtyOrder*100)) : (done>0?100:0);
+  const barColor = pct>=100?'var(--green)':pct>=90?'var(--purple)':pct>=80?'var(--red)':pct>=70?'var(--orange)':pct>=60?'var(--warn)':'var(--accent)';
+  const fill=document.getElementById('szfill-'+k);
+  const pctLbl=document.getElementById('szpct-'+k);
+  if(fill){fill.style.width=pct+'%';fill.style.background=barColor;}
+  if(pctLbl){pctLbl.textContent=pct+'%';pctLbl.style.color=barColor;}
+  if(row) row.classList.toggle('sz-done-row',pct>=100);
+  updateProgress();
+}
+
+function updateProgress() {
+  let totalDone=0, totalOrder=0;
+  const rows = document.getElementById('sz-rows').querySelectorAll('.sz-row');
+  for (const row of rows) {
+    const ot = row.querySelector('.sz-order b');
+    const szId = row.id.replace('szr-','').replace(/_/g,'.');
+    if (ot) totalOrder += parseInt(ot.textContent)||0;
+    totalDone += _doneMap[szId]||0;
+  }
+  const pct = totalOrder>0 ? Math.min(100,Math.round(totalDone/totalOrder*100)) : 0;
+  const col = pct>=100?'var(--green)':pct>=90?'var(--purple)':pct>=80?'var(--red)':pct>=70?'var(--orange)':pct>=60?'var(--warn)':'var(--accent)';
+  const pLabel=document.getElementById('prog-pct-lbl');
+  const fill=document.getElementById('prog-fill');
+  const detail=document.getElementById('prog-detail');
+  if(pLabel){pLabel.textContent=pct+'%';pLabel.style.color=col;}
+  if(fill){fill.style.width=pct+'%';fill.style.background=col;}
+  if(detail) detail.textContent=`${totalDone} / ${totalOrder} đôi done`;
+  [60,70,80,90,100].forEach(t=>{
+    const el=document.getElementById('thr'+t);
+    if(el) el.classList.toggle('hit',pct>=t);
+  });
+  const hasData=Object.values(_doneMap).some(v=>v>0);
+  const btn=document.getElementById('submit-btn');
+  if(btn) btn.disabled=!hasData;
+}
+
+// ══════════════════════════════════════════════════════════
+// SUBMIT SCAN
+// ══════════════════════════════════════════════════════════
+async function submitScan() {
+  if (!_parsed) { toast('Chưa có dữ liệu QR','err'); return; }
+  if (!_worker) { toast('Nhập mã số nhân viên trước!','err'); openWorkerModal(); return; }
+  if (!_sb) { toast('Không có kết nối','err'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Đang gửi...';
+
+  try {
+    // Build records: 1 record per RPRO+size
+    const records = [];
+    const now = new Date().toISOString();
+
+    if (_parsed.type === 'single') {
+      const rpro = _parsed.rproList[0];
+      const order = findOrderByRpro(rpro);
+      for (const [sz, done] of Object.entries(_doneMap)) {
+        const qtyOrder = order ? (order.sizes[sz]||0) : (_parsed.qtyLabel||0);
+        const pct = qtyOrder>0 ? Math.min(100,Math.round(done/qtyOrder*100)) : 0;
+        records.push({
+          mold_code: _parsed.mold,
+          rpro_code: rpro,
+          size_label: sz,
+          qr_num: _parsed.qrNum,
+          qty_done: done,
+          qty_order: qtyOrder,
+          pct,
+          worker_name: _worker,
+          scan_type: 'single',
+          scanned_at: now,
+        });
+      }
+    } else {
+      // Group type
+      const gd = buildGroupDisplay(_parsed.rproList, _parsed.mold);
+      // Find merged sizes per RPRO, distribute done proportionally
+      for (const [sz, done] of Object.entries(_doneMap)) {
+        const rpros = _parsed.rproList;
+        // Find which RPRO owns this size (take first that has it)
+        let ownerRpro = rpros[0];
+        let qtyOrder = 0;
+        for (const r of rpros) {
+          const o = findOrderByRpro(r);
+          if (o && o.sizes[sz]) { ownerRpro=r; qtyOrder=o.sizes[sz]; break; }
+        }
+        if (done === 0 && qtyOrder === 0) continue;
+        const pct = qtyOrder>0 ? Math.min(100,Math.round(done/qtyOrder*100)) : 0;
+        records.push({
+          mold_code: _parsed.mold,
+          rpro_code: ownerRpro,
+          size_label: sz,
+          qr_num: _parsed.qrNum,
+          qty_done: done,
+          qty_order: qtyOrder,
+          pct,
+          worker_name: _worker,
+          scan_type: 'group',
+          rpro_group: _parsed.rproList.join('|'),
+          scanned_at: now,
+        });
+      }
+    }
+
+    if (!records.length) { toast('Không có size nào được nhập','err'); btn.disabled=false; btn.textContent='✅ Gửi báo cáo'; return; }
+
+    const { error } = await _sb.from('scan_records').insert(records);
+    if (error) throw error;
+
+    toast(`✅ Gửi ${records.length} size · Mold ${_parsed.mold}`,'ok');
+    clearScan();
+    document.getElementById('scan-inp').focus();
+  } catch(e) {
+    toast('❌ ' + (e.message||'Lỗi gửi'),'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✅ Gửi báo cáo';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// LOOKUP
+// ══════════════════════════════════════════════════════════
+function onLookup(val) {
+  const cl = document.getElementById('lu-clear');
+  if (cl) cl.style.display = val ? '' : 'none';
+  const res = document.getElementById('lu-result');
+  if (!val || val.length < 4) { res.classList.remove('show'); return; }
+  const q = val.toUpperCase();
+  // Search by RPRO or mold
+  const found = _db.orders.filter(o =>
+    (o.rpro||'').toUpperCase().includes(q) ||
+    extractMoldCode(o.mold_type||'').includes(q)
+  ).slice(0,8);
+
+  if (!found.length) {
+    res.innerHTML = `<div class="empty" style="padding:16px"><div class="empty-icon">🔍</div>Không tìm thấy</div>`;
+    res.classList.add('show');
+    return;
+  }
+  res.innerHTML = found.map(o => {
+    const sizeCount = Object.keys(o.sizes||{}).length;
+    const totalQty = Object.values(o.sizes||{}).reduce((a,b)=>a+b,0);
+    const redBadge = o.should_reduce ? `<span style="color:var(--orange);font-size:10px">⬇-1.5</span>` : '';
+    return `<div class="lu-order-chip" onclick="fillScanFromOrder('${o.rpro}')">
+      <div>
+        <div class="lu-rpro">${o.rpro} ${redBadge}</div>
+        <div class="lu-info">${o.mold_type||'?'} · ${o.customer||''}</div>
+        <div class="lu-info">${sizeCount} size · ${totalQty} đôi · ${o.finish_date_ppc||'?'}</div>
+      </div>
+      <span style="color:var(--accent);font-size:18px">→</span>
+    </div>`;
+  }).join('');
+  res.classList.add('show');
+}
+
+function fillScanFromOrder(rpro) {
+  // Fill scan tab with this order
+  setTab('scan', document.querySelector('.nav-btn'));
+  document.getElementById('scan-inp').value = rpro;
+  // Build fake QR
+  const order = findOrderByRpro(rpro);
+  if (!order) { toast('Không tìm thấy đơn','err'); return; }
+  const fakeParsed = {
+    type: 'single',
+    rproList: [rpro],
+    mold: order.mold_type || '',
+    size: null,
+    qrNum: '?',
+    qtyLabel: 0,
+  };
+  _parsed = fakeParsed;
+  _doneMap = {};
+  document.getElementById('scan-clear').style.display = '';
+  renderParsed(fakeParsed);
+  toast('Đơn: ' + rpro, 'info');
+}
+
+// ══════════════════════════════════════════════════════════
+// HISTORY
+// ══════════════════════════════════════════════════════════
+async function loadHistory() {
+  const el = document.getElementById('hist-list');
+  el.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+  if (!_sb) { el.innerHTML='<div class="empty" style="color:var(--red)">Chưa kết nối</div>'; return; }
+  try {
+    const { data, error } = await _sb.from('scan_records')
+      .select('*').order('scanned_at',{ascending:false}).limit(50);
+    if (error) throw error;
+    if (!data||!data.length) { el.innerHTML='<div class="empty"><div class="empty-icon">📭</div>Chưa có scan</div>'; return; }
+
+    el.innerHTML = data.map(r => {
+      const pct = r.pct||0;
+      const mine = r.worker_name===_worker;
+      const col = pct>=90?'var(--purple)':pct>=80?'var(--red)':pct>=70?'var(--orange)':pct>=60?'var(--warn)':'var(--text2)';
+      return `<div class="hist-item${mine?' hi-mine':''}">
+        <div class="hi-top">
+          <div>
+            <span class="hi-mold">${r.mold_code||'?'}</span>
+            <span style="font-family:var(--mono);font-size:11px;color:var(--text2);margin-left:6px">${r.rpro_code||''}</span>
+          </div>
+          <div class="hi-pct" style="color:${col}">${pct}%</div>
+        </div>
+        <div class="hi-meta">Size ${r.size_label||'?'} · ${r.qty_done||0}/${r.qty_order||0} đôi · ${r.worker_name||'?'} · ${timeAgo(r.scanned_at)}${mine?' 👤':''}</div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    el.innerHTML=`<div class="empty" style="color:var(--red)">Lỗi: ${e.message}</div>`;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// WORKER MODAL
+// ══════════════════════════════════════════════════════════
+function openWorkerModal() {
+  document.getElementById('modal-worker-inp').value = _worker;
+  document.getElementById('worker-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('modal-worker-inp').focus(),100);
+}
+function closeWorkerModal() {
+  document.getElementById('worker-modal').classList.remove('open');
+}
+function saveWorkerFromModal() {
+  const v = (document.getElementById('modal-worker-inp').value||'').trim();
+  if (!v) { toast('Nhập mã số nhân viên trước','err'); return; }
+  _worker = v;
+  localStorage.setItem('sc_worker', v);
+  updateWorkerUI();
+  closeWorkerModal();
+  toast('✅ Mã NV: ' + v,'ok');
+}
+function saveWorker() {
+  const v = (document.getElementById('setup-worker').value||'').trim();
+  if (!v) { toast('Nhập mã số nhân viên','err'); return; }
+  _worker = v;
+  localStorage.setItem('sc_worker', v);
+  updateWorkerUI();
+  toast('✅ Mã NV: ' + v,'ok');
+}
+function updateWorkerUI() {
+  document.getElementById('worker-lbl').textContent = _worker ? ('NV-'+_worker) : 'Chưa đặt mã';
+  const swi = document.getElementById('setup-worker');
+  if (swi) swi.value = _worker;
+}
+
+// ══════════════════════════════════════════════════════════
+// UI HELPERS
+// ══════════════════════════════════════════════════════════
+function setTab(name, el) {
+  if(name!=='scan' && typeof _camActive!=='undefined' && _camActive) stopCamera();
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const panel = document.getElementById('panel-'+name);
+  if (panel) panel.classList.add('active');
+  if (el) el.classList.add('active');
+  else {
+    const btns = document.querySelectorAll('.nav-btn');
+    const names = ['scan','lookup','hist','setup'];
+    const idx = names.indexOf(name);
+    if(idx>=0 && btns[idx]) btns[idx].classList.add('active');
+  }
+}
+
+function toast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (type||'');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove('show'), 3400);
+}
+
+function timeAgo(iso) {
+  if (!iso) return '';
+  const diff = Date.now()-new Date(iso).getTime();
+  const m = Math.floor(diff/60000);
+  if (m<1) return 'vừa xong';
+  if (m<60) return m+'p trước';
+  const h=Math.floor(m/60);
+  if (h<24) return h+'h trước';
+  return Math.floor(h/24)+'ng trước';
+}
+
+function clearHistory() {
+  if (confirm('Xóa lịch sử scan local?')) { toast('Đã xóa','ok'); }
+}
+
+// ── Init ─────────────────────────────────────────────────
+updateWorkerUI();
+if (!_worker) { setTimeout(openWorkerModal, 600); }
+
+// ══════════════════════════════════════════════════════════
+// CAMERA QR SCAN
+// ══════════════════════════════════════════════════════════
+let _qrScanner = null;
+let _camActive = false;
+let _lastScanned = '';
+let _scanCooldown = false;
+
+async function toggleCamera() {
+  if (_camActive) { await stopCamera(); } else { await startCamera(); }
+}
+
+async function startCamera() {
+  if (location.protocol === 'file:') {
+    toast('⚠️ Cần HTTPS để dùng camera. Dùng ô nhập tay bên dưới.','err'); return;
+  }
+  if (typeof Html5Qrcode === 'undefined') {
+    toast('❌ Thư viện camera chưa load. Kiểm tra mạng.','err'); return;
+  }
+  const wrap=document.getElementById('cam-wrap');
+  const btnLbl=document.getElementById('cam-btn-lbl');
+  const camIcon=document.getElementById('cam-icon');
+  wrap.style.display='';
+  btnLbl.textContent='Đang khởi động...';
+  try {
+    _qrScanner = new Html5Qrcode('qr-reader');
+    await _qrScanner.start(
+      {facingMode:'environment'},
+      {fps:12, qrbox:{width:240,height:240}, aspectRatio:1.0},
+      onQRSuccess, ()=>{}
+    );
+    _camActive=true;
+    btnLbl.textContent='⏹ Tắt camera';
+    if(camIcon) camIcon.textContent='⏹';
+    const btn=document.getElementById('cam-btn');
+    if(btn){btn.style.background='rgba(255,61,90,.1)';btn.style.borderColor='rgba(255,61,90,.4)';btn.style.color='var(--red)';}
+  } catch(e) {
+    wrap.style.display='none';
+    btnLbl.textContent='Mở camera scan QR';
+    if(camIcon) camIcon.textContent='📷';
+    const btn=document.getElementById('cam-btn');
+    if(btn){btn.style.background='';btn.style.borderColor='rgba(0,207,255,.35)';btn.style.color='var(--accent)';}
+    let msg='Không mở được camera';
+    if(e.message){
+      if(e.message.includes('ermission')||e.message.includes('ermitted')) msg='Cần cấp quyền camera';
+      else if(e.message.includes('NotFound')||e.message.includes('ould not start')) msg='Không tìm thấy camera';
+    }
+    toast('❌ '+msg,'err');
+  }
+}
+
+async function stopCamera() {
+  try {
+    if(_qrScanner){ await _qrScanner.stop(); _qrScanner.clear(); _qrScanner=null; }
+  } catch(e){}
+  _camActive=false;
+  const wrap=document.getElementById('cam-wrap');
+  const btnLbl=document.getElementById('cam-btn-lbl');
+  const camIcon=document.getElementById('cam-icon');
+  const btn=document.getElementById('cam-btn');
+  if(wrap) wrap.style.display='none';
+  if(btnLbl) btnLbl.textContent='Mở camera scan QR';
+  if(camIcon) camIcon.textContent='📷';
+  if(btn){btn.style.background='linear-gradient(135deg,rgba(0,207,255,.15),rgba(0,207,255,.05))';btn.style.borderColor='rgba(0,207,255,.35)';btn.style.color='var(--accent)';}
+}
+
+function onQRSuccess(decodedText) {
+  if(_scanCooldown||decodedText===_lastScanned) return;
+  _lastScanned=decodedText;
+  _scanCooldown=true;
+  setTimeout(()=>{_scanCooldown=false;},2500);
+  stopCamera();
+  if(navigator.vibrate) navigator.vibrate(50);
+  const inp=document.getElementById('scan-inp');
+  if(inp){inp.value=decodedText;document.getElementById('scan-clear').style.display='';}
+  onScanInput(decodedText);
+  setTimeout(()=>{
+    const rc=document.getElementById('result-card');
+    if(rc) rc.scrollIntoView({behavior:'smooth',block:'start'});
+  },200);
+}
+
+// Show https warning if local file
+(function(){
+  if(location.protocol==='file:'){
+    const w=document.getElementById('cam-https-warn');
+    if(w) w.style.display='';
+    const i=document.getElementById('cam-icon');
+    if(i) i.textContent='🔒';
+    const l=document.getElementById('cam-btn-lbl');
+    if(l) l.textContent='Camera cần HTTPS (không khả dụng)';
+    const b=document.getElementById('cam-btn');
+    if(b){b.style.opacity='0.45';b.style.cursor='default';}
+  }
+})();
+
+// setAllDone helper
+function setAllDone(pct) {
+  const rows=document.getElementById('sz-rows').querySelectorAll('.sz-row');
+  for(const row of rows){
+    const ot=row.querySelector('.sz-order b');
+    const szId=row.id.replace('szr-','').replace(/_/g,'.');
+    const qtyOrder=parseInt(ot?.textContent)||0;
+    const val=Math.round(qtyOrder*pct/100);
+    const inp=document.getElementById('szinp-'+szKey(szId));
+    if(inp){inp.value=val;onSzChange(szId,val);}
+  }
+  if(pct===100&&navigator.vibrate) navigator.vibrate([30,20,30]);
+}
+
+// History filter
+let _histRaw=[];
+async function loadHistory() {
+  const el=document.getElementById('hist-list');
+  el.innerHTML='<div class="empty"><div class="spinner"></div></div>';
+  if(!_sb){el.innerHTML='<div class="empty" style="color:var(--red)">Chưa kết nối</div>';return;}
+  try{
+    const{data,error}=await _sb.from('scan_records').select('*').order('scanned_at',{ascending:false}).limit(100);
+    if(error) throw error;
+    _histRaw=data||[];
+    const f=document.getElementById('hist-filter');
+    renderHistory(f?f.value:'');
+  }catch(e){el.innerHTML=`<div class="empty" style="color:var(--red)">Lỗi: ${e.message}</div>`;}
+}
+function filterHistory(q){
+  if(q==='me'){const f=document.getElementById('hist-filter');if(f)f.value=_worker;renderHistory(_worker);return;}
+  renderHistory(q);
+}
+function renderHistory(q){
+  const el=document.getElementById('hist-list');
+  const fq=(q||'').trim().toLowerCase();
+  const data=fq?_histRaw.filter(r=>(r.mold_code||'').toLowerCase().includes(fq)||(r.worker_name||'').toLowerCase().includes(fq)||(r.rpro_code||'').toLowerCase().includes(fq)):_histRaw;
+  if(!data.length){el.innerHTML='<div class="empty"><div class="empty-icon">📭</div>Không có kết quả</div>';return;}
+  el.innerHTML=data.map(r=>{
+    const pct=r.pct||0,mine=r.worker_name===_worker;
+    const col=pct>=100?'var(--green)':pct>=90?'var(--purple)':pct>=80?'var(--red)':pct>=70?'var(--orange)':pct>=60?'var(--warn)':'var(--text2)';
+    return `<div class="hist-item${mine?' hi-mine':''}">
+      <div class="hi-top">
+        <div><span class="hi-mold">${r.mold_code||'?'}</span><span style="font-family:var(--mono);font-size:11px;color:var(--text2);margin-left:6px">${r.rpro_code||''}</span></div>
+        <div class="hi-pct" style="color:${col}">${pct}%</div>
+      </div>
+      <div class="hi-meta">Size ${r.size_label||'?'} · ${r.qty_done||0}/${r.qty_order||0} đôi · NV-${r.worker_name||'?'} · ${timeAgo(r.scanned_at)}${mine?' 👤':''}</div>
+    </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
